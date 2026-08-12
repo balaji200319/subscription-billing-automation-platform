@@ -1,0 +1,28 @@
+# Scheduled backup workflow (move to .github/workflows/backup.yml)
+# Requires secrets: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME
+name: Scheduled DB Backup (local)
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # daily at 02:00 UTC
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pg_dump
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run backup and upload artifact
+        env:
+          PGPASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          TIMESTAMP=$(date +"%Y%m%dT%H%M%S")
+          OUT=backup_${{ secrets.DB_NAME }}_${TIMESTAMP}.sql.gz
+          pg_dump -h ${{ secrets.DB_HOST }} -p ${{ secrets.DB_PORT }} -U ${{ secrets.DB_USER }} -F c ${{ secrets.DB_NAME }} | gzip > $OUT
+          ls -lh $OUT
+      - name: Upload backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: pg-backup-${{ secrets.DB_NAME }}
+          path: backup_*.sql.gz
