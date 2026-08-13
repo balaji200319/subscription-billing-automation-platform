@@ -4,7 +4,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.session import async_session, engine, Base
+from app.db.session import async_session, get_engine, Base
 
 # configure logging early so other modules pick it up
 from app.core.logging_config import configure_logging
@@ -103,6 +103,7 @@ app.add_middleware(CSRFMiddleware, enabled=False)
 
 @app.on_event("startup")
 async def create_db_schema() -> None:
+    engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
